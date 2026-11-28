@@ -60,6 +60,15 @@ a:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .pj-ov .tag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:10px;letter-spacing:.2em;color:#fff}
 .pj:hover .pj-go,.pj:focus-visible .pj-go{opacity:1;transform:translateX(0)}
 
+/* card datelines. Shared because every card carries one; the putter carries a
+   two-row revision ledger in the same slot. */
+.pj-date{font-size:9.5px;letter-spacing:.12em;color:var(--fg-6);margin:0 0 9px}
+.pj-date.live{color:var(--acc)}
+.pj-rev{display:grid;grid-template-columns:auto 1fr;column-gap:12px;font-size:9.5px;letter-spacing:.12em;
+  color:var(--fg-6);line-height:1.75;margin:0 0 9px}
+.pj-rev .mk{color:var(--fg-5)}
+.pj-rev .live{color:var(--acc)}
+
 /* mousevr numbered sections */
 .sec-label{transition:color .2s}
 .sec:hover .sec-label,.sec:focus-within .sec-label{color:var(--acc)!important}
