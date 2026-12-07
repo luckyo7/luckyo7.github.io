@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neural Decoder / Evan Kiess</title>
+<meta name="description" content="A real-time brain–machine interface that decodes fingertip position from motor cortex with an ensemble of GRU networks and drives a three-link virtual arm. BMME 590 term project.">
+<link rel="canonical" href="https://ekiess.com/neural-decoder.html">
+<meta name="theme-color" content="#0b0c0d">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Evan Kiess">
+<meta property="og:title" content="Neural Decoder / Evan Kiess">
+<meta property="og:description" content="A real-time brain–machine interface that decodes fingertip position from motor cortex with an ensemble of GRU networks and drives a three-link virtual arm. BMME 590 term project.">
+<meta property="og:url" content="https://ekiess.com/neural-decoder.html">
+<meta property="og:image" content="https://ekiess.com/assets/neural-decoder-hero.webp">
+<meta property="og:image:alt" content="The online decoder driving a three-link virtual arm over the monkey's measured fingertip, with decoded and true x and y traces">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Neural Decoder / Evan Kiess">
+<meta name="twitter:description" content="A real-time brain–machine interface that decodes fingertip position from motor cortex with an ensemble of GRU networks and drives a three-link virtual arm. BMME 590 term project.">
+<meta name="twitter:image" content="https://ekiess.com/assets/neural-decoder-hero.webp">
+<link rel="preload" href="assets/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="page" style="min-height:100dvh;padding:28px;box-sizing:border-box;display:flex;justify-content:center">
+
+  <!-- floating contact tab (right edge) -->
+  <nav class="contact-pill" aria-label="Contact" style="position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:60;background:var(--panel-2);border:1px solid rgba(255,255,255,.2);border-right:none;border-radius:11px 0 0 11px;padding:16px 11px;display:flex;flex-direction:column;align-items:center;gap:15px;box-shadow:-10px 0 30px rgba(0,0,0,.45)">
+    <div style="writing-mode:vertical-rl;transform:rotate(180deg);font-size:8.5px;letter-spacing:.2em;color:var(--fg-6)">CONTACT&nbsp;/&nbsp;01</div>
+    <div style="width:16px;height:1px;background:rgba(255,255,255,.16)"></div>
+    <a class="nl" href="mailto:ekiess@unc.edu" style="writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;letter-spacing:.1em;color:var(--fg-2);text-decoration:none">EMAIL</a>
+    <a class="nl" href="https://github.com/luckyo7" target="_blank" rel="noopener" style="writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;letter-spacing:.1em;color:var(--fg-2);text-decoration:none">GITHUB</a>
+    <a class="nl" href="https://www.linkedin.com/in/evan-kiess/" target="_blank" rel="noopener" style="writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;letter-spacing:.1em;color:var(--fg-2);text-decoration:none">LINKEDIN</a>
+    <div style="width:7px;height:7px;border:1px solid var(--acc);transform:rotate(45deg)" aria-hidden="true"></div>
+  </nav>
+
+  <div style="width:100%;max-width:1240px;background:var(--panel);color:var(--fg);border:1px solid var(--line);position:relative;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:26px 26px;background-position:-1px -1px">
+
+    <div aria-hidden="true" style="position:absolute;top:14px;left:14px;width:11px;height:11px;background:radial-gradient(circle,transparent 3px,rgba(255,255,255,.4) 3px,rgba(255,255,255,.4) 4px,transparent 4px),linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.4)) center/1px 100% no-repeat,linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.4)) center/100% 1px no-repeat"></div>
+    <div aria-hidden="true" style="position:absolute;top:14px;right:14px;width:11px;height:11px;background:radial-gradient(circle,transparent 3px,rgba(255,255,255,.4) 3px,rgba(255,255,255,.4) 4px,transparent 4px),linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.4)) center/1px 100% no-repeat,linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.4)) center/100% 1px no-repeat"></div>
+
+    <!-- top nav -->
+    <nav class="topnav mpad" aria-label="Primary" style="display:flex;justify-content:space-between;align-items:center;padding:16px 34px;border-bottom:1px solid var(--line);font-size:10.5px;letter-spacing:.14em;color:var(--fg-5)">
+      <div style="display:flex;align-items:baseline;gap:14px">
+        <a href="index.html" style="color:var(--fg);font-family:'Space Grotesk',sans-serif;font-weight:600;letter-spacing:.06em;text-decoration:none">EDK</a>
+        <span>PORTFOLIO / REV 10.2026</span>
+      </div>
+      <div class="topnav-right" style="display:flex;align-items:center;gap:18px">
+        <a class="nl" href="index.html" style="text-decoration:none;color:var(--fg)">INDEX</a>
+        <a class="nl" href="resume.pdf" style="text-decoration:none;color:var(--fg-5)">RESUME&nbsp;↗</a>
+        <a class="nl" href="resources.html" style="text-decoration:none;color:var(--fg-5)">RESOURCES</a>
+        <span style="width:1px;height:14px;background:rgba(255,255,255,.22)"></span>
+        <div style="display:flex;gap:18px;font-size:10.5px;letter-spacing:.14em;white-space:nowrap">
+          <a class="nl" href="mousevr.html" style="text-decoration:none;color:var(--fg-3)">MouseVR</a>
+          <a class="nl" href="robotic-putter.html" style="text-decoration:none;color:var(--fg-3)">Robotic Putter</a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- main -->
+    <main id="main" style="min-width:0">
+      <!-- breadcrumb -->
+      <div class="mpad" style="display:flex;justify-content:space-between;padding:14px 40px;border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.12em;color:var(--fg-6)">
+        <span><a class="nl" href="index.html#work" style="text-decoration:none;color:var(--fg-5)">WORK</a> &nbsp;/&nbsp; P-02</span>
+        <span>SEP 2026 — NOV 2026</span>
+      </div>
+
+      <!-- hero: title + demo frame -->
+      <div class="overview-grid" style="display:grid;grid-template-columns:1.05fr .95fr;border-bottom:1px solid var(--line)">
+        <div class="mpad" style="padding:44px 34px 34px 40px">
+          <div style="display:flex;align-items:center;gap:8px;color:var(--fg-6);font-size:10px;letter-spacing:.12em;margin-bottom:22px">
+            <span>├</span><div style="flex:1;height:1px;background:repeating-linear-gradient(90deg,var(--rule) 0 6px,transparent 6px 10px)"></div><span>TERM PROJECT · NEURAL ENGINEERING</span><div style="flex:1;height:1px;background:repeating-linear-gradient(90deg,var(--rule) 0 6px,transparent 6px 10px)"></div><span>┤</span>
+          </div>
+          <h1 class="d-title" style="font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:60px;line-height:.96;letter-spacing:-.02em;margin:0;color:var(--ink)">Neural<br>Decoder</h1>
+          <p style="margin:22px 0 0;font-size:14px;line-height:1.8;color:var(--fg-3)">A brain–machine interface that reads a monkey’s motor cortex every <b>32&nbsp;ms</b>, decodes where its fingertip is, and drives a three-link virtual arm there in real time.<br><br>The decoder cuts the recording into reaches, decodes each one with an ensemble of <b>GRU</b> networks, and lands <b>1.04&nbsp;cm</b> from the true fingertip on held-out data — 44% closer than the continuous baseline it started from.</p>
+          <div style="display:flex;gap:10px;margin-top:26px;flex-wrap:wrap">
+            <span style="font-size:9.5px;letter-spacing:.14em;color:var(--fg-2);border:1px solid rgba(255,255,255,.18);padding:6px 10px">MATLAB</span>
+            <span style="font-size:9.5px;letter-spacing:.14em;color:var(--fg-2);border:1px solid rgba(255,255,255,.18);padding:6px 10px">GRU / RNN</span>
+            <span style="font-size:9.5px;letter-spacing:.14em;color:var(--fg-2);border:1px solid rgba(255,255,255,.18);padding:6px 10px">KALMAN FILTER</span>
+            <span style="font-size:9.5px;letter-spacing:.14em;color:var(--fg-2);border:1px solid rgba(255,255,255,.18);padding:6px 10px">INVERSE KINEMATICS</span>
+            <span style="font-size:9.5px;letter-spacing:.14em;color:var(--fg-2);border:1px solid rgba(255,255,255,.18);padding:6px 10px">DATA AUGMENTATION</span>
+          </div>
+          <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
+            <a class="btn btn-a" href="#s07">READ THE PAPER&nbsp;↓</a>
+          </div>
+        </div>
+        <div style="border-left:1px solid var(--line);position:relative;min-height:340px;background:var(--frame);overflow:hidden;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
+          <img src="assets/neural-decoder-hero.webp" alt="The online decoder driving a three-link virtual arm: the decoded fingertip tracks the monkey's real fingertip toward a target, with decoded and true x and y traces plotted against time" width="2294" height="1153" fetchpriority="high" decoding="async" style="max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain">
+          <div style="position:absolute;bottom:8px;left:8px;font-size:9px;letter-spacing:.1em;color:var(--fg-4);background:rgba(11,12,13,.75);padding:3px 7px">FIG 01 / ONLINE DEMONSTRATION</div>
+        </div>
+      </div>
+
+      <!-- spec bar -->
+      <div class="spec-bar" style="display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)">
+          <div style="padding:16px 20px;border-right:1px solid rgba(255,255,255,.1)">
+            <div style="font-size:8.5px;letter-spacing:.14em;color:var(--fg-6)">DISCIPLINE</div>
+            <div style="font-size:11.5px;color:var(--fg);margin-top:5px;line-height:1.5">Neural engineering, machine learning</div>
+          </div>
+          <div style="padding:16px 20px;border-right:1px solid rgba(255,255,255,.1)">
+            <div style="font-size:8.5px;letter-spacing:.14em;color:var(--fg-6)">COURSE</div>
+            <div style="font-size:11.5px;color:var(--fg);margin-top:5px;line-height:1.5">BMME 590 · Term project</div>
+          </div>
+          <div style="padding:16px 20px;border-right:1px solid rgba(255,255,255,.1)">
+            <div style="font-size:8.5px;letter-spacing:.14em;color:var(--fg-6)">ROLE</div>
+            <div style="font-size:11.5px;color:var(--fg);margin-top:5px;line-height:1.5">Individual</div>
+          </div>
+          <div style="padding:16px 20px;border-right:1px solid rgba(255,255,255,.1)">
+            <div style="font-size:8.5px;letter-spacing:.14em;color:var(--fg-6)">RESULT</div>
+            <div style="font-size:11.5px;color:var(--fg);margin-top:5px;line-height:1.5">1.04 cm mean error · R² 0.94</div>
+          </div>
+      </div>
+
+      <!-- contents rail + numbered sections -->
+      <div class="overview-grid" style="display:grid;grid-template-columns:220px 1fr">
+        <div class="mpad" style="border-right:1px solid var(--line);padding:34px 24px">
+          <div class="rail" style="display:flex;flex-direction:column;gap:13px;font-size:10px;letter-spacing:.12em;color:var(--fg-6)">
+            <div style="color:var(--fg-5)">CONTENTS</div>
+            <a class="nl" href="#s01" style="text-decoration:none;color:var(--fg-2)">01 &nbsp;THE QUESTION</a>
+            <a class="nl" href="#s02" style="text-decoration:none;color:var(--fg-2)">02 &nbsp;WHY IT MATTERS</a>
+            <a class="nl" href="#s03" style="text-decoration:none;color:var(--fg-2)">03 &nbsp;THE SYSTEM</a>
+            <a class="nl" href="#s04" style="text-decoration:none;color:var(--fg-2)">04 &nbsp;METHODS</a>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-left:-10px;padding:2px 0 2px 9px;border-left:1px dashed var(--rule)">
+              <a class="nl" href="#s04a" style="text-decoration:none;color:var(--fg-5);display:flex;gap:7px"><span style="flex:none">04.a</span><span>THE DATA</span></a>
+              <a class="nl" href="#s04b" style="text-decoration:none;color:var(--fg-5);display:flex;gap:7px"><span style="flex:none">04.b</span><span>THE DECODER</span></a>
+              <a class="nl" href="#s04c" style="text-decoration:none;color:var(--fg-5);display:flex;gap:7px"><span style="flex:none">04.c</span><span>RUNNING IT LIVE</span></a>
+              <a class="nl" href="#s04d" style="text-decoration:none;color:var(--fg-5);display:flex;gap:7px"><span style="flex:none">04.d</span><span>THE ARM</span></a>
+              <a class="nl" href="#s04e" style="text-decoration:none;color:var(--fg-5);display:flex;gap:7px"><span style="flex:none">04.e</span><span>AUGMENTATION</span></a>
+            </div>
+            <a class="nl" href="#s05" style="text-decoration:none;color:var(--fg-2)">05 &nbsp;RESULTS</a>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-left:-10px;padding:2px 0 2px 9px;border-left:1px dashed var(--rule)">
+              <a class="nl" href="#s05a" style="text-decoration:none;color:var(--fg-5);display:flex;gap:7px"><span style="flex:none">05.a</span><span>DECODING</span></a>
+              <a class="nl" href="#s05b" style="text-decoration:none;color:var(--fg-5);display:flex;gap:7px"><span style="flex:none">05.b</span><span>AUGMENTATION</span></a>
+              <a class="nl" href="#s05c" style="text-decoration:none;color:var(--fg-5);display:flex;gap:7px"><span style="flex:none">05.c</span><span>A NEW DAY</span></a>
+            </div>
+            <a class="nl" href="#s06" style="text-decoration:none;color:var(--fg-2)">06 &nbsp;LIMITS</a>
+            <a class="nl" href="#s07" style="text-decoration:none;color:var(--fg-2)">07 &nbsp;THE PAPER</a>
+          </div>
+        </div>
+        <div style="min-width:0">
+
+          <!-- 01 -->
+          <div id="s01" class="sec mpad rv" style="padding:38px 40px;border-bottom:1px solid var(--line);scroll-margin-top:20px">
+            <h2 class="sec-label" style="font-size:9.5px;letter-spacing:.14em;margin:0 0 14px;font-weight:400">01 / THE QUESTION</h2>
+            <p style="margin:0;max-width:720px;font-family:'Space Grotesk',sans-serif;font-size:24px;line-height:1.4;color:var(--ink-2);text-wrap:pretty">How do you turn a few hundred reaches of recorded motor cortex into an arm that <b>moves with the hand</b>, right now, with no look into the future?</p>
+          </div>
+
+          <!-- 02 -->
+          <div id="s02" class="sec mpad rv" style="padding:32px 40px;border-bottom:1px solid var(--line);scroll-margin-top:20px">
+            <h2 class="sec-label" style="font-size:9.5px;letter-spacing:.14em;margin:0 0 14px;font-weight:400">02 / WHY IT MATTERS</h2>
+            <p style="margin:0;max-width:720px;font-size:13.5px;line-height:1.9;color:var(--fg-2)">Intracortical brain–machine interfaces let people with tetraplegia reach and grasp with a robotic arm by thinking about moving.<sup style="font-size:9px;color:var(--acc);letter-spacing:0">1</sup> The piece that decides how well that works is the <b>decoder</b>: the map from spiking activity to movement. Linear and Kalman filter decoders are still standard because they are fast and need little training data. Recurrent networks do better — when there is enough data to train them.<br><br>There usually isn’t. A single recording session holds only a few hundred reaches, and the recorded population drifts from day to day as electrodes shift and units are gained or lost, so a decoder that worked yesterday has to be rebuilt today.<br><br>Data augmentation — training on transformed copies of real examples — is the standard answer to a small dataset everywhere else in machine learning. This project asks whether it works here, on a decoder that has to run <b>causally</b>, one 32 ms bin at a time, with no knowledge of what comes next.</p>
+            <div style="margin:22px 0 0;max-width:720px;border:1px solid rgba(224,160,74,.35);padding:16px 18px;background:rgba(224,160,74,.04)">
+              <div style="font-size:9px;letter-spacing:.16em;color:var(--acc);margin-bottom:9px">CLINICAL RELEVANCE</div>
+              <p style="margin:0;font-size:12.5px;line-height:1.85;color:var(--fg-2)">Augmenting the handful of reaches recorded on any one day is a cheap way to make recurrent decoders more accurate, and a brief recalibration carries them into later sessions. Both would shorten the daily setup for people who use intracortical BMIs.</p>
+            </div>
+            <div style="margin:18px 0 0;max-width:720px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.12);font-size:10.5px;line-height:1.7;color:var(--fg-6)">
+              <sup style="color:var(--acc)">1</sup>&nbsp;<a class="nl" href="https://www.nature.com/articles/nature11076" target="_blank" rel="noopener" style="color:var(--fg-5);text-decoration:underline;text-decoration-color:rgba(255,255,255,.25);text-underline-offset:3px">Hochberg et al., Reach and grasp by people with tetraplegia using a neurally controlled robotic arm, Nature 485 (2012)&nbsp;↗</a>
+            </div>
+          </div>
+
+          <!-- 03 the system -->
+          <div id="s03" class="sec mpad rv" style="padding:32px 40px;border-bottom:1px solid var(--line);scroll-margin-top:20px">
+            <h2 class="sec-label" style="font-size:9.5px;letter-spacing:.14em;margin:0 0 14px;font-weight:400">03 / THE SYSTEM</h2>
+            <p style="margin:0 0 24px;max-width:720px;font-size:13.5px;line-height:1.9;color:var(--fg-2)">A monkey makes self-paced reaches to targets on a screen while 141 channels of motor cortex are recorded. Every 32 ms the system takes one bin of spike counts, decodes a fingertip position from it, and turns that position into three joint angles for a virtual arm drawn over the real finger.</p>
+            <div style="border:1px solid var(--line-frame);background:var(--panel)">
+              <div style="display:flex;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--line-frame);font-size:9px;letter-spacing:.14em;color:var(--fg-6)">
+                <span>SIGNAL PATH</span><span>ONE PASS PER 32 MS BIN</span>
+              </div>
+              <div class="pipe" style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;align-items:stretch">
+                <div style="padding:20px 18px">
+                  <div style="font-size:8.5px;letter-spacing:.14em;color:var(--fg-6)">01</div>
+                  <div style="font-size:11.5px;letter-spacing:.06em;color:var(--ink-2);margin:8px 0 7px">NEURAL ACTIVITY</div>
+                  <p style="margin:0;font-size:11.5px;line-height:1.7;color:var(--fg-4)">141 channels of threshold crossings, counted in 32 ms bins</p>
+                </div>
+                <div class="pipe-arrow" style="display:flex;align-items:center;justify-content:center;padding:0 4px;color:var(--acc);font-size:15px" aria-hidden="true">→</div>
+                <div style="padding:20px 18px;border-left:1px dashed var(--line-dash);border-right:1px dashed var(--line-dash);background:rgba(224,160,74,.03)">
+                  <div style="font-size:8.5px;letter-spacing:.14em;color:var(--acc)">02 · THIS PROJECT</div>
+                  <div style="font-size:11.5px;letter-spacing:.06em;color:var(--ink-2);margin:8px 0 7px">DECODER</div>
+                  <p style="margin:0;font-size:11.5px;line-height:1.7;color:var(--fg-4)">GRU ensembles and a per-reach Kalman filter → fingertip x, y</p>
+                </div>
+                <div class="pipe-arrow" style="display:flex;align-items:center;justify-content:center;padding:0 4px;color:var(--acc);font-size:15px" aria-hidden="true">→</div>
+                <div style="padding:20px 18px">
+                  <div style="font-size:8.5px;letter-spacing:.14em;color:var(--fg-6)">03</div>
+                  <div style="font-size:11.5px;letter-spacing:.06em;color:var(--ink-2);margin:8px 0 7px">INVERSE KINEMATICS</div>
+                  <p style="margin:0;font-size:11.5px;line-height:1.7;color:var(--fg-4)">Damped least squares turns a fingertip into three joint angles</p>
+                </div>
+                <div class="pipe-arrow" style="display:flex;align-items:center;justify-content:center;padding:0 4px;color:var(--acc);font-size:15px" aria-hidden="true">→</div>
+                <div style="padding:20px 18px">
+                  <div style="font-size:8.5px;letter-spacing:.14em;color:var(--fg-6)">04</div>
+                  <div style="font-size:11.5px;letter-spacing:.06em;color:var(--ink-2);margin:8px 0 7px">VIRTUAL ARM</div>
+                  <p style="margin:0;font-size:11.5px;line-height:1.7;color:var(--fg-4)">Drawn over the monkey’s real finger and the task targets</p>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--line-frame);font-size:10px;letter-spacing:.14em;color:var(--fg-6)">
+                <span>DECODE + IK: 0.34 MS PER BIN</span><span>BUDGET: 32 MS</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 04 methods header -->
+          <div class="sec mpad rv" style="padding:32px 40px 0">
+            <h2 id="s04" class="sec-label" style="font-size:9.5px;letter-spacing:.14em;margin:0;font-weight:400;scroll-margin-top:20px">04 / METHODS</h2>
+          </div>
+
+          <!-- 04.a data -->
+          <div id="s04a" class="sec mpad rv" style="padding:22px 40px 30px;border-bottom:1px solid var(--line);scroll-margin-top:20px">
+            <h3 class="sec-label" style="font-size:9.5px;letter-spacing:.14em;margin:0 0 18px;font-weight:400;color:var(--fg-5)">04.a / THE DATA</h3>
+            <p style="margin:0 0 22px;max-width:720px;font-size:13px;line-height:1.85;color:var(--fg-2)">Everything comes from the public O’Doherty dataset: Utah arrays in the motor cortex of a rhesus macaque reaching to targets on a screen, with the fingertip tracked at 250 Hz. One session carried the demonstration and all the main results; seven more from the same monkey were added to training only, and a later session was held out entirely to see what happens on a new day.</p>
+            <div class="spec-bar" style="display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line-frame);background:var(--panel-2);margin-bottom:22px">
+              <div style="padding:14px 18px;border-right:1px solid rgba(255,255,255,.1)">
+                <div style="font-family:'Space Grotesk',sans-serif;font-size:21px;color:var(--acc)">141</div>
+                <div style="font-size:9px;letter-spacing:.14em;color:var(--fg-6);margin-top:5px">CHANNELS KEPT</div>
+              </div>
+              <div style="padding:14px 18px;border-right:1px solid rgba(255,255,255,.1)">
+                <div style="font-family:'Space Grotesk',sans-serif;font-size:21px;color:var(--acc)">32 ms</div>
+                <div style="font-size:9px;letter-spacing:.14em;color:var(--fg-6);margin-top:5px">BIN WIDTH</div>
+              </div>
+              <div style="padding:14px 18px;border-right:1px solid rgba(255,255,255,.1)">
+                <div style="font-family:'Space Grotesk',sans-serif;font-size:21px;color:var(--acc)">6,979</div>
+                <div style="font-size:9px;letter-spacing:.14em;color:var(--fg-6);margin-top:5px">REACHES, 8 SESSIONS</div>
+              </div>
+              <div style="padding:14px 18px">
+                <div style="font-family:'Space Grotesk',sans-serif;font-size:21px;color:var(--acc)">164 s</div>
+                <div style="font-size:9px;letter-spacing:.14em;color:var(--fg-6);margin-top:5px">HELD-OUT TEST BLOCK</div>
+              </div>
+            </div>
+            <div class="feat-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:30px">
+              <div style="display:flex;flex-direction:column;gap:16px">
+                <div style="display:flex;gap:14px;align-items:baseline">
+                  <span style="color:var(--acc);font-size:12px">◆</span>
+                  <p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-2)">All spikes on a channel were summed and counted in 32 ms bins; channels firing below 0.5 Hz were dropped, leaving 141. Counts were square-root transformed and z-scored.</p>
+                </div>
+                <div style="display:flex;gap:14px;align-items:baseline">
+                  <span style="color:var(--acc);font-size:12px">◆</span>
+                  <p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-2)">The session was split <b>in time</b> — 70% train, 10% validation, 20% test — so the last 164 s was never used for training or tuning. Nothing about the test block leaks backwards.</p>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:16px">
+                <div style="display:flex;gap:14px;align-items:baseline">
+                  <span style="color:var(--acc);font-size:12px">◆</span>
+                  <p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-2)">Reaches were cut at <b>settle points</b>: stretches of at least 64 ms where smoothed fingertip speed stayed below 4 cm/s. Each reach carries 256 ms of preceding activity, because the motor cortex leads the movement.</p>
+                </div>
+                <div style="display:flex;gap:14px;align-items:baseline">
+                  <span style="color:var(--acc);font-size:12px">◆</span>
+                  <p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-2)">Reaches shorter than 0.25 s, longer than 3 s, or travelling less than 1 cm were discarded. The median survivor lasts 0.7 s.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 04.b decoder -->
+          <div id="s04b" class="sec mpad rv" style="padding:30px 40px;border-bottom:1px solid var(--line);scroll-margin-top:20px">
+            <h3 class="sec-label" style="font-size:9.5px;letter-spacing:.14em;margin:0 0 18px;font-weight:400;color:var(--fg-5)">04.b / THE DECODER</h3>
+            <p style="margin:0 0 24px;max-width:720px;font-size:13px;line-height:1.85;color:var(--fg-2)">The decoder was built in three passes, each one fixing what the last one got wrong. Every version is an ensemble of three GRU networks with different random seeds, trained with Adam, dropout 0.3 and early stopping, and averaged.</p>
+            <div style="border:1px solid var(--line-frame);background:var(--panel)">
+              <div style="display:flex;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--line-frame);font-size:9px;letter-spacing:.14em;color:var(--fg-6)">
+                <span>REVISION LEDGER</span><span>MEAN ERROR, SAME TEST REACHES</span>
+              </div>
+              <div class="ledger" style="display:grid;grid-template-columns:86px 1fr 128px;align-items:start;padding:18px 16px;border-bottom:1px dashed var(--line-dash);gap:14px">
+                <div style="font-size:9.5px;letter-spacing:.14em;color:var(--fg-5)">V1</div>
+                <div>
+                  <div style="font-size:12.5px;color:var(--ink-2);margin-bottom:7px">One GRU that never stops</div>
+                  <p style="margin:0;font-size:12px;line-height:1.75;color:var(--fg-4)">Reads the binned activity without interruption and outputs position and velocity, followed by a Kalman filter. The decoded position drifts: memory never resets and nothing anchors it to where the hand actually is.</p>
+                </div>
+                <div style="text-align:right"><span style="font-family:'Space Grotesk',sans-serif;font-size:19px;color:var(--fg-3)">1.89 cm</span><div style="font-size:9px;letter-spacing:.12em;color:var(--fg-6);margin-top:4px">R² 0.82 / 0.86</div></div>
+              </div>
+              <div class="ledger" style="display:grid;grid-template-columns:86px 1fr 128px;align-items:start;padding:18px 16px;border-bottom:1px dashed var(--line-dash);gap:14px">
+                <div style="font-size:9.5px;letter-spacing:.14em;color:var(--fg-5)">V2</div>
+                <div>
+                  <div style="font-size:12.5px;color:var(--ink-2);margin-bottom:7px">Reset the memory at every reach</div>
+                  <p style="margin:0;font-size:12px;line-height:1.75;color:var(--fg-4)">A second ensemble processes one reach at a time. Its hidden state is reset at each start, and the reach’s start position is fed in as two extra inputs on every bin — so the network always knows where it began.</p>
+                </div>
+                <div style="text-align:right"><span style="font-family:'Space Grotesk',sans-serif;font-size:19px;color:var(--fg-3)">1.42 cm</span><div style="font-size:9px;letter-spacing:.12em;color:var(--fg-6);margin-top:4px">R² 0.86 / 0.88</div></div>
+              </div>
+              <div class="ledger" style="display:grid;grid-template-columns:86px 1fr 128px;align-items:start;padding:18px 16px;gap:14px;background:rgba(224,160,74,.04)">
+                <div style="font-size:9.5px;letter-spacing:.14em;color:var(--acc)">V3</div>
+                <div>
+                  <div style="font-size:12.5px;color:var(--ink-2);margin-bottom:7px">Predict the movement, then filter it</div>
+                  <p style="margin:0;font-size:12px;line-height:1.75;color:var(--fg-4)">The network outputs <b>displacement from the start</b> and velocity instead of absolute position, so every decoded reach begins exactly at the start point. A per-reach Kalman filter then fuses the decoded position and velocity, with dynamics fit to the training kinematics.</p>
+                </div>
+                <div style="text-align:right"><span style="font-family:'Space Grotesk',sans-serif;font-size:19px;color:var(--acc)">1.19 cm</span><div style="font-size:9px;letter-spacing:.12em;color:var(--fg-6);margin-top:4px">R² 0.90 / 0.90</div></div>
+              </div>
+            </div>
+            <p style="margin:14px 0 0;font-size:10.5px;line-height:1.7;color:var(--fg-6)">Scored on the 108 held-out test reaches with the true reach start, so the three versions are directly comparable.</p>
+          </div>
+
+          <!-- 04.c online -->
+          <div id="s04c" class="sec mpad rv" style="padding:30px 40px;border-bottom:1px solid var(--line);scroll-margin-top:20px">
+            <h3 class="sec-label" style="font-size:9.5px;letter-spacing:.14em;margin:0 0 18px;font-weight:400;color:var(--fg-5)">04.c / RUNNING IT LIVE</h3>
+            <p style="margin:0 0 24px;max-width:720px;font-size:13px;line-height:1.85;color:var(--fg-2)">A real BMI does not know when a reach begins or where the hand starts — those came free in the comparison above. To be honest about it, both decoders run together and the system finds its own reaches from the decoded speed.</p>
+            <div class="feat-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start">
+              <div style="border:1px solid var(--line-frame);background:var(--panel-2)">
+                <div style="padding:9px 14px;border-bottom:1px solid var(--line-frame);font-size:9px;letter-spacing:.14em;color:var(--fg-6)">ONSET DETECTOR · TWO STATES</div>
+                <div style="padding:18px">
+                  <div style="border:1px solid rgba(255,255,255,.14);padding:13px 15px">
+                    <div style="font-size:10.5px;letter-spacing:.12em;color:var(--ink-2)">HOLD</div>
+                    <p style="margin:7px 0 0;font-size:11.5px;line-height:1.7;color:var(--fg-4)">Output is the last reach’s end, pulled softly toward the nearest target.</p>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:10px;padding:9px 4px;font-size:10px;letter-spacing:.1em;color:var(--acc)"><span>↓</span><span>DECODED SPEED &gt; 8 cm/s</span></div>
+                  <div style="border:1px solid rgba(224,160,74,.45);padding:13px 15px;background:rgba(224,160,74,.04)">
+                    <div style="font-size:10.5px;letter-spacing:.12em;color:var(--ink-2)">REACH</div>
+                    <p style="margin:7px 0 0;font-size:11.5px;line-height:1.7;color:var(--fg-4)">The start is placed 8 bins in the past; the reach decoder catches up on the buffered bins and then runs live.</p>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:10px;padding:9px 4px;font-size:10px;letter-spacing:.1em;color:var(--fg-5)"><span>↑</span><span>SPEED &lt; 6 cm/s FOR 3 BINS</span></div>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:16px">
+                <div style="display:flex;gap:14px;align-items:baseline">
+                  <span style="color:var(--acc);font-size:12px">◆</span>
+                  <p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-2)">The start position is estimated with <b>no hand data</b>: the end of the previous decoded reach averaged with the continuous GRU’s current position.</p>
+                </div>
+                <div style="display:flex;gap:14px;align-items:baseline">
+                  <span style="color:var(--acc);font-size:12px">◆</span>
+                  <p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-2)">During a reach the output is <b>0.4</b> × reach decoder + <b>0.6</b> × continuous GRU. Every threshold and weight was picked by grid search on the validation block, never the test block.</p>
+                </div>
+                <div style="display:flex;gap:14px;align-items:baseline">
+                  <span style="color:var(--acc);font-size:12px">◆</span>
+                  <p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-2)">The detector found <b>90 of 108</b> reaches, and 76% of true onsets had a detected onset within 160 ms (median lag 64 ms).</p>
+                </div>
+                <div style="display:flex;gap:14px;align-items:baseline">
+                  <span style="color:var(--acc);font-size:12px">◆</span>
+                  <p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-2)">Decoding plus inverse kinematics takes about <b>0.34 ms</b> per bin — roughly 1% of the 32 ms the system has to spend.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 04.d the arm -->
+          <div id="s04d" class="sec mpad rv" style="padding:30px 40px;border-bottom:1px solid var(--line);scroll-margin-top:20px">
+            <h3 class="sec-label" style="font-size:9.5px;letter-spacing:.14em;margin:0 0 18px;font-weight:400;color:var(--fg-5)">04.d / THE ARM</h3>
+            <div class="feat-grid" style="display:grid;grid-template-columns:1.05fr .95fr;gap:30px;align-items:center">
+              <div style="border:1px solid var(--line-frame);background:var(--frame);padding:12px">
+                <svg viewBox="36 76 452 216" role="img" aria-labelledby="armt armd" style="width:100%;height:auto;display:block;font-family:'IBM Plex Mono',ui-monospace,monospace">
+                  <title id="armt">Three-link planar arm</title>
+                  <desc id="armd">A planar arm with three revolute joints reaching from a fixed base toward the decoded fingertip position; the error vector e runs from the current fingertip to the decoded position.</desc>
+                  <defs>
+                    <marker id="ndarrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                      <path d="M 0 0 L 10 5 L 0 10 z" style="fill:var(--acc)"></path>
+                    </marker>
+                  </defs>
+                  <!-- dashed joint references -->
+                  <path d="M62 258 H128" style="stroke:var(--rule);stroke-width:1;stroke-dasharray:4 4;fill:none"></path>
+                  <path d="M133 135 L154 99" style="stroke:var(--rule);stroke-width:1;stroke-dasharray:4 4;fill:none"></path>
+                  <path d="M247 104 L292 92" style="stroke:var(--rule);stroke-width:1;stroke-dasharray:4 4;fill:none"></path>
+                  <!-- links -->
+                  <path d="M62 258 L133 135 L247 104 L321 147" style="stroke:var(--fg-4);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none"></path>
+                  <!-- base -->
+                  <rect x="46" y="258" width="32" height="11" style="fill:var(--fg-5)"></rect>
+                  <path d="M44 269 L52 279 M54 269 L62 279 M64 269 L72 279 M74 269 L82 279" style="stroke:var(--rule);stroke-width:1.5"></path>
+                  <!-- joints -->
+                  <circle cx="62" cy="258" r="5.5" style="fill:var(--panel);stroke:var(--acc);stroke-width:2"></circle>
+                  <circle cx="133" cy="135" r="5.5" style="fill:var(--panel);stroke:var(--acc);stroke-width:2"></circle>
+                  <circle cx="247" cy="104" r="5.5" style="fill:var(--panel);stroke:var(--acc);stroke-width:2"></circle>
+                  <!-- fingertip, error vector, decoded position -->
+                  <circle cx="321" cy="147" r="4.5" style="fill:var(--fg-2)"></circle>
+                  <path d="M328 144 L390 116" style="stroke:var(--acc);stroke-width:2;stroke-dasharray:5 4;fill:none" marker-end="url(#ndarrow)"></path>
+                  <circle cx="400" cy="112" r="6.5" style="fill:none;stroke:var(--acc);stroke-width:2"></circle>
+                  <circle cx="400" cy="112" r="2" style="fill:var(--acc)"></circle>
+                  <!-- labels -->
+                  <text x="92" y="247" style="fill:var(--fg-5);font-size:13px">θ₁</text>
+                  <text x="160" y="117" style="fill:var(--fg-5);font-size:13px">θ₂</text>
+                  <text x="286" y="113" text-anchor="middle" style="fill:var(--fg-5);font-size:13px">θ₃</text>
+                  <text x="356" y="152" text-anchor="middle" style="fill:var(--acc);font-size:14px">e</text>
+                  <text x="318" y="174" text-anchor="middle" style="fill:var(--fg-6);font-size:11px">fingertip p</text>
+                  <text x="414" y="109" style="fill:var(--fg-5);font-size:11px">p* decoded</text>
+                  <text x="414" y="125" style="fill:var(--fg-6);font-size:11px">position</text>
+                </svg>
+                <div class="capbar"><span>FIG 02 / THREE-LINK PLANAR ARM</span><span>L 8.9 / 7.4 / 5.4 cm · λ = 1 cm</span></div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:18px">
+                <p style="margin:0;font-size:13px;line-height:1.85;color:var(--fg-2)">The decoded position drives a planar arm with three revolute joints. Three joints for two coordinates means the arm is <b>redundant</b> — many poses reach the same point — so the joint update is the damped least-squares solution, which picks the smallest joint change and keeps steps bounded near fully extended, singular poses.</p>
+                <div style="border:1px solid var(--line-frame);background:var(--panel-2);padding:18px 20px;text-align:center">
+                  <div style="font-family:'Space Grotesk',sans-serif;font-size:21px;color:var(--ink-2);letter-spacing:.01em">Δθ = J<sup style="font-size:12px">T</sup>(JJ<sup style="font-size:12px">T</sup> + λ²I)<sup style="font-size:12px">−1</sup>e</div>
+                  <div style="font-size:10.5px;line-height:1.75;color:var(--fg-6);margin-top:12px">J: the 2 × 3 Jacobian of the fingertip &nbsp;·&nbsp; e: decoded position minus current fingertip &nbsp;·&nbsp; λ: damping</div>
+                </div>
+                <div style="display:flex;gap:14px;align-items:baseline">
+                  <span style="color:var(--acc);font-size:12px">◆</span>
+                  <p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-2)">Each bin starts from the previous bin’s angles and iterates up to 20 times, or until the error falls below 0.01 cm.</p>
+                </div>
+                <div style="display:flex;gap:14px;align-items:baseline">
+                  <span style="color:var(--acc);font-size:12px">◆</span>
+                  <p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-2)">The demonstration replays the held-out test block at 32 ms per bin and draws the arm over the measured fingertip. It ended within 0.5 cm of the target on <b>63%</b> of reaches.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 04.e augmentation -->
+          <div id="s04e" class="sec mpad rv" style="padding:30px 40px;border-bottom:1px solid var(--line);scroll-margin-top:20px">
+            <h3 class="sec-label" style="font-size:9.5px;letter-spacing:.14em;margin:0 0 18px;font-weight:400;color:var(--fg-5)">04.e / AUGMENTATION</h3>
+            <div style="max-width:760px;border-left:2px solid var(--acc);padding:4px 0 4px 20px;margin-bottom:26px">
+              <div style="font-size:9px;letter-spacing:.16em;color:var(--acc);margin-bottom:10px">HYPOTHESIS</div>
+              <p style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:19px;line-height:1.5;color:var(--ink-2);text-wrap:pretty">Training the reach decoder on augmented copies of each reach — spatial shifts, timing jitter and channel noise — improves decoding of held-out data.</p>
+            </div>
+            <p style="margin:0 0 24px;max-width:720px;font-size:13px;line-height:1.85;color:var(--fg-2)">There were three reasons to expect it to work. Only 431 training reaches came from the demonstration session. Shifting a reach should teach the network the <b>movement</b> rather than its location on the screen. And channel noise imitates the electrode drift and channel loss that make a decoder go stale.</p>
+            <div class="feat-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:22px">
+              <div style="border:1px solid var(--line-frame);background:var(--panel-2);padding:18px">
+                <div style="font-size:9px;letter-spacing:.14em;color:var(--acc);margin-bottom:10px">01 / SHIFT</div>
+                <div style="font-size:12.5px;color:var(--ink-2);margin-bottom:8px">±4 cm, in x and y</div>
+                <p style="margin:0;font-size:11.5px;line-height:1.75;color:var(--fg-4)">The whole reach and its start position move together, so the displacement the network has to predict never changes.</p>
+              </div>
+              <div style="border:1px solid var(--line-frame);background:var(--panel-2);padding:18px">
+                <div style="font-size:9px;letter-spacing:.14em;color:var(--acc);margin-bottom:10px">02 / JITTER</div>
+                <div style="font-size:12.5px;color:var(--ink-2);margin-bottom:8px">±2 bins, up to 64 ms</div>
+                <p style="margin:0;font-size:11.5px;line-height:1.75;color:var(--fg-4)">Up to two bins are cropped from each end, so the trial edges land somewhere slightly different every time.</p>
+              </div>
+              <div style="border:1px solid var(--line-frame);background:var(--panel-2);padding:18px">
+                <div style="font-size:9px;letter-spacing:.14em;color:var(--acc);margin-bottom:10px">03 / NOISE</div>
+                <div style="font-size:12.5px;color:var(--ink-2);margin-bottom:8px">Gains, dropout, Gaussian</div>
+                <p style="margin:0;font-size:11.5px;line-height:1.75;color:var(--fg-4)">Per-channel gains (SD 0.1), 5% channel dropout and additive noise (SD 0.3) on the z-scored inputs.</p>
+              </div>
+            </div>
+            <div class="augrow" style="display:grid;grid-template-columns:.335fr .665fr;gap:20px;align-items:start;margin-bottom:24px">
+              <div class="augtall">
+                <div class="fig" style="aspect-ratio:686/1162">
+                  <img src="assets/neural-decoder-aug-shift.webp" alt="Spatial translation: one reach in white with eight shifted copies in colour, each starting from a different point inside the dashed box that marks the range of start positions" width="686" height="1162" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain">
+                </div>
+                <div class="capbar"><span>FIG 03 / SPATIAL TRANSLATION</span><span>±4 cm</span></div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
+                <div>
+                  <div class="fig" style="aspect-ratio:1398/540">
+                    <img src="assets/neural-decoder-aug-jitter.webp" alt="Timing jitter: speed against time for one reach and six jittered copies, drawn with a vertical offset; the trial edges move but the shape of the movement does not" width="1398" height="540" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain">
+                  </div>
+                  <div class="capbar"><span>FIG 04 / TIMING JITTER</span><span>±2 bins</span></div>
+                </div>
+                <div>
+                  <div class="fig" style="aspect-ratio:1558/624">
+                    <img src="assets/neural-decoder-aug-noise.webp" alt="Channel-by-time rasters of the neural input, the original beside an augmented copy; the augmented copy is noisier and its seven dropped channels show as flat bright rows" width="1558" height="624" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain">
+                  </div>
+                  <div class="capbar"><span>FIG 05 / NEURAL INPUT</span><span>BEFORE / AFTER</span></div>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;border-top:1px dashed var(--line-dash);padding-top:18px">
+              <div style="display:flex;align-items:baseline;gap:12px">
+                <span style="font-family:'Space Grotesk',sans-serif;font-size:21px;color:var(--fg-4)">6,809</span>
+                <span style="color:var(--acc);font-size:15px">→</span>
+                <span style="font-family:'Space Grotesk',sans-serif;font-size:21px;color:var(--acc)">30,253</span>
+                <span style="font-size:9.5px;letter-spacing:.14em;color:var(--fg-6)">TRAINING REACHES</span>
+              </div>
+              <p style="margin:0;flex:1 1 320px;min-width:0;font-size:11.5px;line-height:1.75;color:var(--fg-4)">Ten copies per reach from the demonstration session, three per reach from the others. Validation and test reaches were never augmented, and the control decoder used the same architecture, seeds, tuning procedure and test data.</p>
+            </div>
+          </div>
+
+          <!-- 05 results header -->
+          <div class="sec mpad rv" style="padding:32px 40px 0">
+            <h2 id="s05" class="sec-label" style="font-size:9.5px;letter-spacing:.14em;margin:0;font-weight:400;scroll-margin-top:20px">05 / RESULTS</h2>
+          </div>
+
+          <!-- 05.a decoding -->
+          <div id="s05a" class="sec mpad rv" style="padding:22px 40px 30px;border-bottom:1px solid var(--line);scroll-margin-top:20px">
+            <h3 class="sec-label" style="font-size:9.5px;letter-spacing:.14em;margin:0 0 18px;font-weight:400;color:var(--fg-5)">05.a / DECODING THE TEST BLOCK</h3>
+            <p style="margin:0 0 22px;max-width:720px;font-size:13px;line-height:1.85;color:var(--fg-2)">Every bin of the 164 s test block, holds included. The online reach decoder lands <b>1.04 cm</b> from the true fingertip on average — 44% closer than the continuous GRU it started from.</p>
+            <div style="overflow-x:auto;border:1px solid var(--line-frame);background:var(--panel)">
+              <table class="ndtable" style="border-collapse:collapse;width:100%;min-width:480px;font-size:12px">
+                <caption style="caption-side:bottom;text-align:left;padding:11px 16px;border-top:1px solid var(--line-frame);font-size:10px;line-height:1.7;color:var(--fg-6)">Session indy_20160407_02, last 164 s. R² and mean Euclidean position error over every bin.</caption>
+                <thead>
+                  <tr style="border-bottom:1px solid var(--line-frame)">
+                    <th scope="col" style="text-align:left;padding:11px 16px;font-size:9px;letter-spacing:.14em;font-weight:400;color:var(--fg-6)">DECODER</th>
+                    <th scope="col" style="text-align:right;padding:11px 16px;font-size:9px;letter-spacing:.14em;font-weight:400;color:var(--fg-6)">R² x</th>
+                    <th scope="col" style="text-align:right;padding:11px 16px;font-size:9px;letter-spacing:.14em;font-weight:400;color:var(--fg-6)">R² y</th>
+                    <th scope="col" style="text-align:right;padding:11px 16px;font-size:9px;letter-spacing:.14em;font-weight:400;color:var(--fg-6)">MEAN ERROR</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="border-bottom:1px dashed var(--line-dash)">
+                    <th scope="row" style="text-align:left;padding:12px 16px;font-weight:400;color:var(--fg-2)">Continuous GRU + Kalman</th>
+                    <td style="text-align:right;padding:12px 16px;color:var(--fg-4)">0.841</td>
+                    <td style="text-align:right;padding:12px 16px;color:var(--fg-4)">0.860</td>
+                    <td style="text-align:right;padding:12px 16px;color:var(--fg-4)">1.86 cm</td>
+                  </tr>
+                  <tr style="border-bottom:1px dashed var(--line-dash)">
+                    <th scope="row" style="text-align:left;padding:12px 16px;font-weight:400;color:var(--fg-2)">Continuous GRU + pull toward target</th>
+                    <td style="text-align:right;padding:12px 16px;color:var(--fg-4)">0.903</td>
+                    <td style="text-align:right;padding:12px 16px;color:var(--fg-4)">0.929</td>
+                    <td style="text-align:right;padding:12px 16px;color:var(--fg-4)">1.16 cm</td>
+                  </tr>
+                  <tr style="border-bottom:1px dashed var(--line-dash)">
+                    <th scope="row" style="text-align:left;padding:12px 16px;font-weight:400;color:var(--fg-2)">Online reach decoder, no targets</th>
+                    <td style="text-align:right;padding:12px 16px;color:var(--fg-4)">0.865</td>
+                    <td style="text-align:right;padding:12px 16px;color:var(--fg-4)">0.865</td>
+                    <td style="text-align:right;padding:12px 16px;color:var(--fg-4)">1.78 cm</td>
+                  </tr>
+                  <tr style="border-bottom:1px dashed var(--line-dash)">
+                    <th scope="row" style="text-align:left;padding:12px 16px;font-weight:400;color:var(--fg-2)">Online reach decoder, no augmentation</th>
+                    <td style="text-align:right;padding:12px 16px;color:var(--fg-4)">0.918</td>
+                    <td style="text-align:right;padding:12px 16px;color:var(--fg-4)">0.935</td>
+                    <td style="text-align:right;padding:12px 16px;color:var(--fg-4)">1.11 cm</td>
+                  </tr>
+                  <tr style="background:rgba(224,160,74,.06)">
+                    <th scope="row" style="text-align:left;padding:12px 16px;font-weight:400;color:var(--ink-2)">Online reach decoder</th>
+                    <td style="text-align:right;padding:12px 16px;color:var(--acc)">0.935</td>
+                    <td style="text-align:right;padding:12px 16px;color:var(--acc)">0.939</td>
+                    <td style="text-align:right;padding:12px 16px;color:var(--acc)">1.04 cm</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p style="margin:16px 0 0;max-width:720px;font-size:12.5px;line-height:1.85;color:var(--fg-4)">Much of that gain is target information, which a general-purpose BMI would not have: simply pulling the continuous GRU toward the targets already gives 1.16 cm. Stripped of targets, the reach decoder beats the continuous GRU only modestly (0.865 vs 0.851 mean R²). Its own advantage shows up <b>during movement</b> — 1.52 cm while the hand moved, against 1.80 cm for the continuous GRU.</p>
+          </div>
+
+          <!-- 05.b augmentation results -->
+          <div id="s05b" class="sec mpad rv" style="padding:30px 40px;border-bottom:1px solid var(--line);scroll-margin-top:20px">
+            <h3 class="sec-label" style="font-size:9.5px;letter-spacing:.14em;margin:0 0 18px;font-weight:400;color:var(--fg-5)">05.b / DOES AUGMENTATION HELP?</h3>
+            <p style="margin:0 0 24px;max-width:720px;font-size:13px;line-height:1.85;color:var(--fg-2)">Yes — at every stage of increasing realism, from the true reach start down to fully online with no target information. The gain is largest where the decoder is given the most help, and shrinks as the rest of the system adds errors that augmentation does not address.</p>
+            <div style="border:1px solid var(--line-frame);background:var(--panel)">
+              <div style="display:flex;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--line-frame);font-size:9px;letter-spacing:.14em;color:var(--fg-6)">
+                <span>MEAN POSITION ERROR · LOWER IS BETTER</span><span>SCALE 0 — 2 cm</span>
+              </div>
+              <div style="padding:6px 16px 18px">
+                <div class="barrow" style="display:grid;grid-template-columns:210px 1fr 62px;gap:20px;align-items:center;padding:16px 0">
+                  <div>
+                    <div style="font-size:10px;letter-spacing:.12em;color:var(--fg)">TRUE START</div>
+                    <div style="font-size:9.5px;letter-spacing:.06em;color:var(--fg-6);margin-top:6px;line-height:1.6">108 test reaches<br>R² 0.902 vs 0.869</div>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+                    <div class="barline" style="display:grid;grid-template-columns:92px 1fr 62px;align-items:center;gap:12px">
+                      <span style="font-size:9px;letter-spacing:.12em;color:var(--acc)">AUGMENTED</span>
+                      <span style="display:block;height:11px;background:rgba(255,255,255,.05)"><span style="display:block;height:100%;width:59.5%;background:var(--acc)"></span></span>
+                      <span style="font-size:11px;color:var(--fg)">1.19 cm</span>
+                    </div>
+                    <div class="barline" style="display:grid;grid-template-columns:92px 1fr 62px;align-items:center;gap:12px">
+                      <span style="font-size:9px;letter-spacing:.12em;color:var(--fg-6)">CONTROL</span>
+                      <span style="display:block;height:11px;background:rgba(255,255,255,.05)"><span style="display:block;height:100%;width:71.5%;background:var(--fg-5)"></span></span>
+                      <span style="font-size:11px;color:var(--fg-4)">1.43 cm</span>
+                    </div>
+                  </div>
+                  <div style="text-align:right;font-family:'Space Grotesk',sans-serif;font-size:17px;color:var(--acc)">−17%</div>
+                </div>
+                <div class="barrow" style="display:grid;grid-template-columns:210px 1fr 62px;gap:20px;align-items:center;border-top:1px solid rgba(255,255,255,.08);padding:16px 0">
+                  <div>
+                    <div style="font-size:10px;letter-spacing:.12em;color:var(--fg)">ESTIMATED START</div>
+                    <div style="font-size:9.5px;letter-spacing:.06em;color:var(--fg-6);margin-top:6px;line-height:1.6">108 test reaches<br>R² 0.886 vs 0.869</div>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+                    <div class="barline" style="display:grid;grid-template-columns:92px 1fr 62px;align-items:center;gap:12px">
+                      <span style="font-size:9px;letter-spacing:.12em;color:var(--acc)">AUGMENTED</span>
+                      <span style="display:block;height:11px;background:rgba(255,255,255,.05)"><span style="display:block;height:100%;width:79.0%;background:var(--acc)"></span></span>
+                      <span style="font-size:11px;color:var(--fg)">1.58 cm</span>
+                    </div>
+                    <div class="barline" style="display:grid;grid-template-columns:92px 1fr 62px;align-items:center;gap:12px">
+                      <span style="font-size:9px;letter-spacing:.12em;color:var(--fg-6)">CONTROL</span>
+                      <span style="display:block;height:11px;background:rgba(255,255,255,.05)"><span style="display:block;height:100%;width:84.0%;background:var(--fg-5)"></span></span>
+                      <span style="font-size:11px;color:var(--fg-4)">1.68 cm</span>
+                    </div>
+                  </div>
+                  <div style="text-align:right;font-family:'Space Grotesk',sans-serif;font-size:17px;color:var(--acc)">−6%</div>
+                </div>
+                <div class="barrow" style="display:grid;grid-template-columns:210px 1fr 62px;gap:20px;align-items:center;border-top:1px solid rgba(255,255,255,.08);padding:16px 0">
+                  <div>
+                    <div style="font-size:10px;letter-spacing:.12em;color:var(--fg)">FULLY ONLINE</div>
+                    <div style="font-size:9.5px;letter-spacing:.06em;color:var(--fg-6);margin-top:6px;line-height:1.6">whole 164 s block<br>R² 0.937 vs 0.926</div>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+                    <div class="barline" style="display:grid;grid-template-columns:92px 1fr 62px;align-items:center;gap:12px">
+                      <span style="font-size:9px;letter-spacing:.12em;color:var(--acc)">AUGMENTED</span>
+                      <span style="display:block;height:11px;background:rgba(255,255,255,.05)"><span style="display:block;height:100%;width:52.0%;background:var(--acc)"></span></span>
+                      <span style="font-size:11px;color:var(--fg)">1.04 cm</span>
+                    </div>
+                    <div class="barline" style="display:grid;grid-template-columns:92px 1fr 62px;align-items:center;gap:12px">
+                      <span style="font-size:9px;letter-spacing:.12em;color:var(--fg-6)">CONTROL</span>
+                      <span style="display:block;height:11px;background:rgba(255,255,255,.05)"><span style="display:block;height:100%;width:55.5%;background:var(--fg-5)"></span></span>
+                      <span style="font-size:11px;color:var(--fg-4)">1.11 cm</span>
+                    </div>
+                  </div>
+                  <div style="text-align:right;font-family:'Space Grotesk',sans-serif;font-size:17px;color:var(--acc)">−6%</div>
+                </div>
+                <div class="barrow" style="display:grid;grid-template-columns:210px 1fr 62px;gap:20px;align-items:center;border-top:1px solid rgba(255,255,255,.08);padding:16px 0">
+                  <div>
+                    <div style="font-size:10px;letter-spacing:.12em;color:var(--fg)">ONLINE, NO TARGETS</div>
+                    <div style="font-size:9.5px;letter-spacing:.06em;color:var(--fg-6);margin-top:6px;line-height:1.6">whole 164 s block<br>R² 0.865 vs 0.849</div>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+                    <div class="barline" style="display:grid;grid-template-columns:92px 1fr 62px;align-items:center;gap:12px">
+                      <span style="font-size:9px;letter-spacing:.12em;color:var(--acc)">AUGMENTED</span>
+                      <span style="display:block;height:11px;background:rgba(255,255,255,.05)"><span style="display:block;height:100%;width:89.0%;background:var(--acc)"></span></span>
+                      <span style="font-size:11px;color:var(--fg)">1.78 cm</span>
+                    </div>
+                    <div class="barline" style="display:grid;grid-template-columns:92px 1fr 62px;align-items:center;gap:12px">
+                      <span style="font-size:9px;letter-spacing:.12em;color:var(--fg-6)">CONTROL</span>
+                      <span style="display:block;height:11px;background:rgba(255,255,255,.05)"><span style="display:block;height:100%;width:95.0%;background:var(--fg-5)"></span></span>
+                      <span style="font-size:11px;color:var(--fg-4)">1.90 cm</span>
+                    </div>
+                  </div>
+                  <div style="text-align:right;font-family:'Space Grotesk',sans-serif;font-size:17px;color:var(--acc)">−6%</div>
+                </div>
+              </div>
+            </div>
+            <div class="feat-grid" style="display:grid;grid-template-columns:.85fr 1.15fr;gap:30px;align-items:center;margin-top:28px">
+              <div class="fig" style="aspect-ratio:791/898">
+                <img src="assets/neural-decoder-f1.webp" alt="Validation loss against epoch for three networks with augmentation and three without: the augmented curves keep falling to about 0.17, while the un-augmented curves flatten near 0.20 after roughly three epochs" width="791" height="898" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain">
+                <div class="cap">FIG 06 / VALIDATION LOSS</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:18px">
+                <p style="margin:0;font-size:13px;line-height:1.85;color:var(--fg-2)">The loss curves suggest why it works. Without augmentation, validation loss flattens within about <b>three epochs</b> — the network has seen everything the 6,809 real reaches have to say. With augmentation it keeps falling, to a best of <b>0.171</b> against 0.194.</p>
+                <div style="border:1px solid rgba(255,255,255,.14);padding:16px 18px">
+                  <div style="font-size:9px;letter-spacing:.16em;color:var(--fg-5);margin-bottom:9px">ONE EXCEPTION, WORTH SAYING</div>
+                  <p style="margin:0;font-size:12px;line-height:1.8;color:var(--fg-4)">Given a crude start estimate — the acquired target alone, or the previous decoded end chained without correction — the augmented decoder was <b>worse</b> in y (R² 0.31 vs 0.64 when chained). Having been trained on shifted copies, it trusts its start input more. The benefit depends on a reasonable start estimate, which is exactly what the online system provides.</p>
+                </div>
+                <p style="margin:0;font-size:11px;line-height:1.75;color:var(--fg-6)">An augmented epoch holds 4.4× more reaches, so epochs are not equal training time. Training loss sits above validation in both conditions because dropout is on during training.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 05.c transfer -->
+          <div id="s05c" class="sec mpad rv" style="padding:30px 40px;border-bottom:1px solid var(--line);scroll-margin-top:20px">
+            <h3 class="sec-label" style="font-size:9.5px;letter-spacing:.14em;margin:0 0 18px;font-weight:400;color:var(--fg-5)">05.c / A NEW DAY</h3>
+            <p style="margin:0 0 24px;max-width:720px;font-size:13px;line-height:1.85;color:var(--fg-2)">The finished decoder was then handed a session recorded two days to eleven weeks after everything it had trained on, in which only 90 of the 141 channels were still present. Cold, it fell apart — mean R² <b>0.23</b>. But most of that was a constant offset: the bias in x was −1.74 cm and accounted for 38% of the squared error, while the correlation with true position was still 0.80. The shape was there; the anchor had moved.</p>
+            <div class="spec-bar" style="display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line-frame);background:var(--panel-2);margin-bottom:20px">
+              <div style="padding:16px 18px;border-right:1px solid rgba(255,255,255,.1)">
+                <div style="font-family:'Space Grotesk',sans-serif;font-size:21px;color:var(--fg-4)">0.23</div>
+                <div style="font-size:9px;letter-spacing:.14em;color:var(--fg-6);margin-top:5px">NO RECALIBRATION</div>
+              </div>
+              <div style="padding:16px 18px;border-right:1px solid rgba(255,255,255,.1)">
+                <div style="font-family:'Space Grotesk',sans-serif;font-size:21px;color:var(--fg-4)">−0.54</div>
+                <div style="font-size:9px;letter-spacing:.14em;color:var(--fg-6);margin-top:5px">30 s · OVERFITS</div>
+              </div>
+              <div style="padding:16px 18px;border-right:1px solid rgba(255,255,255,.1)">
+                <div style="font-family:'Space Grotesk',sans-serif;font-size:21px;color:var(--fg-3)">0.72</div>
+                <div style="font-size:9px;letter-spacing:.14em;color:var(--fg-6);margin-top:5px">60 s OF CALIBRATION</div>
+              </div>
+              <div style="padding:16px 18px">
+                <div style="font-family:'Space Grotesk',sans-serif;font-size:21px;color:var(--acc)">0.82</div>
+                <div style="font-size:9px;letter-spacing:.14em;color:var(--fg-6);margin-top:5px">150 s · 1.60 cm</div>
+              </div>
+            </div>
+            <p style="margin:0;max-width:720px;font-size:12.5px;line-height:1.85;color:var(--fg-4)">Mean R² over the last 350 s of the unseen session, by how much calibration data was taken from the start of it. Refitting only the <b>linear readouts</b> by ridge regression was nearly as good as fine-tuning every weight (0.824 vs 0.836 at 150 s) — so two and a half minutes and a least-squares fit recover most of the accuracy, with the recurrent weights left alone. At every calibration length the online decoder beat the continuous GRU recalibrated the same way.</p>
+          </div>
+
+          <!-- 06 limits -->
+          <div id="s06" class="sec mpad rv" style="padding:32px 40px;border-bottom:1px solid var(--line);scroll-margin-top:20px">
+            <h2 class="sec-label" style="font-size:9.5px;letter-spacing:.14em;margin:0 0 18px;font-weight:400">06 / LIMITS</h2>
+            <div class="feat-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start">
+              <div>
+                <div style="font-size:9.5px;letter-spacing:.14em;color:var(--fg-6);margin-bottom:14px">WHAT THIS DOES NOT SHOW</div>
+                <div style="display:flex;flex-direction:column;gap:14px">
+                  <p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-4)">All of it comes from one monkey, and the main comparison rests on one test session with three networks per condition — no significance test was possible, so small differences like the 0.011 online gain may not be real.</p>
+                  <p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-4)">The system was evaluated by <b>replaying</b> recorded data, not in closed loop, where a subject would adapt to the decoder and change the very signals it reads.</p>
+                  <p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-4)">The best online numbers use task target positions, which a general-purpose BMI would not have.</p>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:9.5px;letter-spacing:.14em;color:var(--fg-6);margin-bottom:14px">WHAT I WOULD DO NEXT</div>
+                <div style="display:flex;flex-direction:column;gap:14px">
+                  <div style="display:flex;gap:14px;align-items:baseline"><span style="color:var(--acc);font-size:12px">◆</span><p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-2)">Repeat the comparison over several sessions and seeds, and test which of the three augmentations actually carries the gain.</p></div>
+                  <div style="display:flex;gap:14px;align-items:baseline"><span style="color:var(--acc);font-size:12px">◆</span><p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-2)">Add start-position noise during training, so the decoder stops trusting a start estimate it has no reason to trust.</p></div>
+                  <div style="display:flex;gap:14px;align-items:baseline"><span style="color:var(--acc);font-size:12px">◆</span><p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--fg-2)">Drive the arm by velocity rather than position, and replace supervised recalibration with unsupervised alignment of the neural population.</p></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 07 the paper -->
+          <div id="s07" class="sec mpad rv" style="padding:32px 40px 42px;scroll-margin-top:20px">
+            <h2 class="sec-label" style="font-size:9.5px;letter-spacing:.14em;margin:0 0 18px;font-weight:400">07 / THE PAPER</h2>
+            <p style="margin:0 0 24px;max-width:720px;font-size:13px;line-height:1.85;color:var(--fg-2)">The full write-up, in IEEE EMBC format: methods, both hypothesis tests, every number on this page, and the references behind it.</p>
+            <div style="border:1px solid var(--line-frame);background:var(--panel)">
+              <div style="display:flex;justify-content:space-between;gap:16px;padding:10px 14px;border-bottom:1px solid var(--line-frame);font-size:9px;letter-spacing:.14em;color:var(--fg-6)">
+                <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">GRU-BASED NEURAL DECODING WITH TRIAL AUGMENTATION</span><span style="flex:none">PDF · 4 PP</span>
+              </div>
+              <div class="pdf-embed" style="height:680px;background:#fff">
+                <object data="neural-decoder-paper.pdf#view=FitH&amp;toolbar=0&amp;navpanes=0" type="application/pdf" width="100%" height="100%" aria-label="Preview of the term paper, GRU-based neural decoding with trial augmentation">
+                  <div style="height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:var(--frame)">
+                    <img src="assets/neural-decoder-paper-p1.webp" alt="First page of the term paper" width="850" height="1100" loading="lazy" decoding="async" style="max-height:72%;width:auto;border:1px solid var(--line-frame)">
+                    <p style="margin:0;font-size:11.5px;line-height:1.7;color:var(--fg-4);text-align:center">This browser can’t preview PDFs inline.<br><a class="nl" href="neural-decoder-paper.pdf" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:underline;text-underline-offset:3px">Open the paper ↗</a></p>
+                  </div>
+                </object>
+              </div>
+              <div class="pdf-actions" style="display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 14px;border-top:1px solid var(--line-frame)">
+                <span style="font-size:10px;letter-spacing:.14em;color:var(--fg-6)">P-02 · BMME 590 · FALL 2026</span>
+                <div style="display:flex;gap:10px;flex-wrap:wrap">
+                  <a class="btn btn-a" href="neural-decoder-paper.pdf" target="_blank" rel="noopener">OPEN FULL PDF&nbsp;↗</a>
+                  <a class="btn" href="neural-decoder-paper.pdf" download="Kiess_BMME590_Term_Paper.pdf">DOWNLOAD&nbsp;↓</a>
+                </div>
+              </div>
+            </div>
+            <p style="margin:18px 0 0;max-width:720px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.12);font-size:10.5px;line-height:1.7;color:var(--fg-6)">Neural data: <a class="nl" href="https://doi.org/10.5281/zenodo.3854034" target="_blank" rel="noopener" style="color:var(--fg-5);text-decoration:underline;text-decoration-color:rgba(255,255,255,.25);text-underline-offset:3px">O’Doherty, Cardoso, Makin &amp; Sabes, Nonhuman primate reaching with multichannel sensorimotor cortex electrophysiology, Zenodo (2020)&nbsp;↗</a></p>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- next project -->
+      <a class="nx mpad" href="robotic-putter.html" style="display:flex;justify-content:space-between;align-items:center;padding:30px 40px;border-top:1px solid var(--line);text-decoration:none;color:inherit">
+        <div>
+          <div style="font-size:10px;letter-spacing:.14em;color:var(--fg-6);margin-bottom:8px">NEXT / P-03</div>
+          <div class="nx-title" style="font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:30px;color:var(--ink-2);transition:color .2s">Robotic Putter</div>
+        </div>
+        <div class="nx-arrow" style="font-size:34px;color:var(--acc);transition:transform .2s">→</div>
+      </a>
+
+    </main>
+
+      <!-- footer -->
+      <footer style="border-top:1px solid var(--line);overflow:hidden">
+        <div class="footer-row mpad" style="display:flex;justify-content:space-between;align-items:center;padding:22px 40px;font-size:11px;letter-spacing:.08em;color:var(--fg-5)">
+          <span style="color:var(--fg)">© 2026 EVAN KIESS</span>
+          <div style="display:flex;gap:24px">
+            <a class="nl" href="mailto:ekiess@unc.edu" style="text-decoration:none;color:var(--fg-5)">EMAIL</a>
+            <a class="nl" href="https://github.com/luckyo7" target="_blank" rel="noopener" style="text-decoration:none;color:var(--fg-5)">GITHUB</a>
+            <a class="nl" href="https://www.linkedin.com/in/evan-kiess/" target="_blank" rel="noopener" style="text-decoration:none;color:var(--fg-5)">LINKEDIN</a>
+          </div>
+          <a href="#" style="text-decoration:none;color:var(--acc)">BACK TO TOP&nbsp;↑</a>
+        </div>
+        <div class="wordmark" style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:150px;line-height:.8;letter-spacing:-.04em;color:transparent;-webkit-text-stroke:1px var(--line-dash);padding:0 0 0 34px;margin:4px 0 -26px;white-space:nowrap;pointer-events:none">EVAN KIESS<span style="-webkit-text-stroke:1px var(--acc)">.</span></div>
+      </footer>
+  </div>
+</div>
+</body>
+</html>

@@ -82,6 +82,11 @@ a:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
   background:rgba(11,12,13,.75);padding:3px 7px;transition:color .5s cubic-bezier(.32,.72,0,1)}
 .fig:hover .cap,.fig:focus-within .cap{color:var(--acc)}
 
+/* figure caption bar. Sits under the plate rather than over it, for figures
+   that carry their own axis labels along the bottom edge. */
+.capbar{display:flex;justify-content:space-between;gap:12px;padding:8px 2px 0;
+  font-size:9px;letter-spacing:.1em;color:var(--fg-6)}
+
 /* project pages: the contents rail follows the reader down its chapter */
 .rail{position:sticky;top:24px}
 
@@ -144,6 +149,40 @@ a:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 }
 @media(max-width:760px){
   .sheet-wrap{padding-left:10px!important;padding-right:10px!important}
+}
+
+/* document action buttons (the paper plate on the neural decoder page) */
+.btn{display:inline-flex;align-items:center;font-size:9.5px;letter-spacing:.14em;color:var(--fg-2);
+  border:1px solid rgba(255,255,255,.18);padding:9px 14px;text-decoration:none;
+  transition:border-color .25s,color .25s}
+.btn:hover,.btn:focus-visible{color:var(--acc);border-color:var(--acc)}
+.btn-a{color:var(--acc);border-color:rgba(224,160,74,.45)}
+
+/* Neural decoder: the signal-path strip, the bar ledger and the augmentation
+   panels are wide grids. Each folds to one column while its cells still have
+   room to read, which is well before the page itself gets narrow. */
+@media(max-width:1120px){
+  .pipe{grid-template-columns:1fr!important}
+  .pipe>div{border-left:0!important;border-right:0!important;border-top:1px dashed var(--line-dash)}
+  .pipe>div:first-child{border-top:0}
+  .pipe-arrow{transform:rotate(90deg);padding:6px 0!important}
+  /* the bars need the full column width to stay comparable */
+  .barrow{grid-template-columns:1fr!important;gap:12px!important}
+  .barrow>div:last-child{text-align:left!important}
+  /* the augmentation panels stack; the x-y panel is portrait, so cap its width
+     or it grows taller than the screen once it spans the column */
+  .augrow{grid-template-columns:1fr!important}
+  .augtall{max-width:330px;margin:0 auto}
+}
+@media(max-width:860px){
+  .ledger{grid-template-columns:1fr!important;gap:10px!important}
+  .ledger>div:last-child{text-align:left!important}
+}
+@media(max-width:760px){
+  .barline{grid-template-columns:76px 1fr 56px!important;gap:8px!important}
+  .pdf-embed{height:460px!important}
+  .pdf-actions{flex-direction:column!important;align-items:flex-start!important}
+  .ndtable{font-size:11px!important}
 }
 
 /* the site's motion is hover-only and short, but honour the preference anyway */
